@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0
+
+- Swap two adjacent special gems without making a match. Aim by dragging onto the square
+  where you want the effect to land, or click that square second.
+- Two line gems clear a row and a column. Pair a line gem with a volatile gem to clear three
+  rows and three columns. Two volatile gems clear a 5x5 square. Prisms work as before.
+- Hints favour the new combinations. Each earns an achievement and bonus XP the first time
+  you use it.
+
 ## v1.0.1
 
 - Line gems are easier to spot. They glow in their own colour, carry a brighter beam that reaches

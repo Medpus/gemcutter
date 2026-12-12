@@ -28,6 +28,15 @@ Special gems:
 - Five in a row makes a prism. Swap it with any gem to clear every gem of that colour. Two prisms
   clear the board.
 
+Swap two adjacent line or volatile gems of any colour, even without a match. The effect is
+centred on the gem you drag onto or click second. Hints favour these swaps.
+
+| Pair | Clears |
+|---|---|
+| Two line gems | One row and one column |
+| Line and volatile | Three rows and three columns |
+| Two volatile gems | A 5x5 square |
+
 When no moves are left, the board reshuffles. The New board button starts over and only resets the
 board score.
 
@@ -35,9 +44,9 @@ board score.
 
 Progress belongs to your account, not to one character. Every move earns XP based on its score.
 There are 60 levels with a new rank title every ten, from Novice Gemcutter to Grand Master
-Gemcutter, plus 18 achievements with XP rewards. The Progress panel shows your stats: best move,
+Gemcutter, plus 21 achievements with XP rewards. The Progress panel shows your stats: best move,
 longest chain, gems cleared and how many flights you have played on. In a simulated casual pace of
-ten moves a minute, level 10 took about half an hour and level 60 about 17 hours.
+ten moves a minute, level 10 took about 23 minutes and level 60 about 16 hours.
 
 ## Commands
 

@@ -88,13 +88,20 @@ local function addXP(profile, amount, levelUps)
     if profile.level >= MAX_LEVEL then profile.xp = 0 end
 end
 
--- Alle sjekker leser bare stats/level, så de kan kjøres om igjen uten bivirkninger.
+-- Sjekkene kan kjøres om igjen uten bivirkninger.
 local function def(id, name, desc, xp, check)
     return { id = id, name = name, desc = desc, xp = xp, check = check }
 end
 
 local function stat(key, n)
     return function(p) return p.stats[key] >= n end
+end
+
+local function combo(kind)
+    return function(_, result)
+        local first = result and result.steps and result.steps[1]
+        return first and first.combo == kind
+    end
 end
 
 Progression.ACHIEVEMENTS = {
@@ -105,6 +112,9 @@ Progression.ACHIEVEMENTS = {
     def("make_line", "Charged", "Create a line gem.", 50, stat("linesMade", 1)),
     def("make_volatile", "Volatile Compound", "Create a volatile gem.", 75, stat("volatilesMade", 1)),
     def("make_prism", "Prismatic", "Create a prism gem.", 100, stat("prismsMade", 1)),
+    def("cross", "Crossfire", "Swap two line gems to clear a row and a column.", 75, combo("cross")),
+    def("blast", "Blast Zone", "Swap a line gem with a volatile gem to clear three rows and three columns.", 125, combo("blast")),
+    def("nova", "Supernova", "Swap two volatile gems to clear a 5x5 square.", 200, combo("nova")),
     def("double_prism", "Blinding Light", "Swap two prisms.", 300, stat("doublePrisms", 1)),
     def("move_500", "Big Move", "Score 500 points in one move.", 100, stat("bestMove", 500)),
     def("move_2000", "Shatterstorm", "Score 2,000 points in one move.", 400, stat("bestMove", 2000)),

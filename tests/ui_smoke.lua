@@ -418,6 +418,23 @@ check(ns.db.profile.stats.boards == 1, "boards stat counted")
 ok, err = boardMatchesState(board, ns)
 check(ok, "new board drawn: " .. tostring(err))
 
+for _, pair in ipairs({
+    { "lineH", "lineV", "cross" },
+    { "volatile", "lineH", "blast" },
+    { "volatile", "volatile", "nova" },
+}) do
+    frame:Hide()
+    ns.board.cells[1][2].special = pair[1]
+    ns.board.cells[1][1].special = pair[2]
+    frame:Show()
+    mouse(M, board, "OnMouseDown", 1, 2)
+    mouse(M, board, "OnMouseUp", 1, 1)
+    check(settle(M, board), pair[3] .. " animation completed")
+    check(ns.db.profile.achievements[pair[3]], pair[3] .. " earned")
+    ok, err = boardMatchesState(board, ns)
+    check(ok, pair[3] .. " board drawn: " .. tostring(err))
+end
+
 -- Nytt brett midt i en animasjon
 r1, c1, r2, c2 = Core.FindHint(ns.board)
 mouse(M, board, "OnMouseDown", r1, c1)

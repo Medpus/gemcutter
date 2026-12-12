@@ -102,6 +102,7 @@ local function moveScore(cells, r1, c1, r2, c2)
         if a.color == PRISM and b.color == PRISM then return 2 end
         return 1
     end
+    if a.special and b.special then return math.huge end
     swapCells(cells, r1, c1, r2, c2)
     local s = lineScore(cells, r1, c1) + lineScore(cells, r2, c2)
     swapCells(cells, r1, c1, r2, c2)
@@ -507,6 +508,31 @@ function Core.TrySwap(board, r1, c1, r2, c2)
         end
         step = clearStep(board, 1, marked, order, {}, {}, noFire)
         if doublePrism then step.doublePrism = true end
+    elseif a.special and b.special then
+        swapCells(cells, r1, c1, r2, c2)
+        local marked, order, noFire = {}, {}, {}
+        local combo = "cross"
+        if a.special == "volatile" and b.special == "volatile" then
+            combo = "nova"
+        elseif a.special == "volatile" or b.special == "volatile" then
+            combo = "blast"
+        end
+        for r = 1, SIZE do
+            for c = 1, SIZE do
+                local dr, dc = abs(r - r2), abs(c - c2)
+                if (combo == "cross" and (dr == 0 or dc == 0))
+                    or (combo == "blast" and (dr <= 1 or dc <= 1))
+                    or (combo == "nova" and dr <= 2 and dc <= 2) then
+                    local key = (r - 1) * SIZE + c
+                    marked[key] = "special"
+                    order[#order + 1] = key
+                end
+            end
+        end
+        noFire[(r1 - 1) * SIZE + c1] = true
+        noFire[(r2 - 1) * SIZE + c2] = true
+        step = clearStep(board, 1, marked, order, {}, {}, noFire)
+        step.combo, step.comboR, step.comboC = combo, r2, c2
     else
         swapCells(cells, r1, c1, r2, c2)
         local groups = findGroups(cells)

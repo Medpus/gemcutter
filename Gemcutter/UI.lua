@@ -730,9 +730,10 @@ local function FxBeam(horizontal, r, c)
     end
 end
 
-local function FxRing(r, c)
+local function FxRing(r, c, diameter)
+    diameter = CELL * (diameter or 3.4)
     AddFx("Interface\\Cooldown\\ping4", 1, 0.6, 0.2, CellX(c), CellY(r),
-        CELL * 0.6, CELL * 0.6, CELL * 3.4, CELL * 3.4, 0.35, 0.9)
+        CELL * 0.6, CELL * 0.6, diameter, diameter, 0.35, 0.9)
     shakeT, shaking = 0, true
     StartFx()
 end
@@ -875,6 +876,19 @@ local function AddSwapPhase(ga, gb, r1, c1, r2, c2, from, to, duration, ease, wo
     end)
 end
 
+local function FxCombo(step)
+    local r, c = step.comboR, step.comboC
+    if step.combo == "nova" then
+        FxRing(r, c, 5.4)
+    else
+        local radius = step.combo == "blast" and 1 or 0
+        for i = -radius, radius do
+            if r + i >= 1 and r + i <= SIZE then FxBeam(true, r + i, c) end
+            if c + i >= 1 and c + i <= SIZE then FxBeam(false, r, c + i) end
+        end
+    end
+end
+
 local function AddClearStep(step, flashBoard)
     local pace = Pace(step.chain)
     local dying, born = {}, {}
@@ -905,6 +919,7 @@ local function AddClearStep(step, flashBoard)
                 flashBoard = true
             end
         end
+        if step.combo then FxCombo(step) end
         if flashBoard then FxBoardFlash() end
         for i = 1, #step.created do
             local cr = step.created[i]
@@ -919,7 +934,7 @@ local function AddClearStep(step, flashBoard)
         local n = #step.cleared
         if n > 0 then ShowPopup("+" .. Fmt(step.score), sumR / n, sumC / n, false, step.chain) end
         if step.chain >= 2 then ShowPopup("Chain x" .. step.chain, 1.2, 4.5, true, step.chain) end
-        PlaySFX(step.chain >= 2 and "chain" or "clear")
+        PlaySFX((step.combo or step.chain >= 2) and "chain" or "clear")
     end, function(k)
         -- Først et raskt hvitt glimt, så krymper og toner steinen ut
         local kk = math.max(0, (k - 0.25) / 0.75)

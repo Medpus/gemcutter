@@ -263,6 +263,47 @@ test("T shape makes volatile", function()
     checkScores(res)
 end)
 
+test("special combinations clear around the destination", function()
+    local cases = {
+        { "lineH", "lineV", "cross", 15 },
+        { "lineV", "volatile", "blast", 39 },
+        { "volatile", "volatile", "nova", 25 },
+    }
+    for _, case in ipairs(cases) do
+        local b = build(blank(), { ["4,3"] = case[1], ["4,4"] = case[2] })
+        local a, other = b.cells[4][3].id, b.cells[4][4].id
+        local result = Core.TrySwap(b, 4, 3, 4, 4)
+        truthy(result.valid)
+        local step = result.steps[1]
+        eq(step.combo, case[3]); eq(step.comboR, 4); eq(step.comboC, 4)
+        eq(#step.cleared, case[4]); eq(#step.triggered, 0)
+        local found = {}
+        for _, gem in ipairs(step.cleared) do found[gem.id] = gem end
+        eq(found[a].r, 4); eq(found[a].c, 4)
+        eq(found[other].r, 4); eq(found[other].c, 3)
+        checkScores(result)
+    end
+end)
+
+test("special combination clips at edges and triggers other specials", function()
+    local b = build(blank(), { ["1,1"] = "volatile", ["1,2"] = "volatile", ["3,4"] = "lineH" })
+    local result = Core.TrySwap(b, 1, 2, 1, 1)
+    local step = result.steps[1]
+    eq(step.combo, "nova"); eq(step.comboR, 1); eq(step.comboC, 1)
+    eq(#step.cleared, 9); eq(#step.triggered, 0)
+    local b2 = build(blank(), { ["4,3"] = "lineH", ["4,4"] = "lineV", ["4,7"] = "lineV" })
+    local s = Core.TrySwap(b2, 4, 3, 4, 4).steps[1]
+    eq(#s.triggered, 1); eq(s.triggered[1].c, 7); eq(#s.cleared, 22)
+end)
+
+test("hint prioritizes special combinations", function()
+    local b = build(ov({ [2] = "11.1...." }), { ["6,6"] = "lineH", ["6,7"] = "volatile" })
+    local before = snapshot(b)
+    local r1, c1, r2, c2 = Core.FindHint(b)
+    truthy(deepEqual(before, snapshot(b)))
+    eq(r1, 6); eq(c1, 6); eq(r2, 6); eq(c2, 7)
+end)
+
 test("lineH clears its row", function()
     local b = build(ov({ [5] = "..1.....", [6] = "..1.....", [7] = "...1...." }), { ["5,3"] = "lineH" })
     local res = Core.TrySwap(b, 7, 3, 7, 4)
@@ -596,6 +637,18 @@ local function fakeMove(score, chain, created, extra)
     if extra then for k, v in pairs(extra) do step[k] = v end end
     return { valid = true, score = score, chain = chain or 1, steps = { step } }
 end
+
+test("combo rewards are earned once per account", function()
+    local p = Prog.NewProfile()
+    Prog.RecordMove(p, fakeMove(30))
+    for _, case in ipairs({ { "cross", 75 }, { "blast", 125 }, { "nova", 200 } }) do
+        local move = fakeMove(30, 1, nil, { combo = case[1] })
+        local report = Prog.RecordMove(p, move)
+        eq(report.xp, 4 + case[2])
+        eq(report.achievements[1].id, case[1])
+        eq(Prog.RecordMove(Prog.Upgrade(p), move).xp, 4)
+    end
+end)
 
 test("multi-level jump and max clamp", function()
     local p = Prog.NewProfile()
