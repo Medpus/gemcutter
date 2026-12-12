@@ -29,6 +29,10 @@ end
 local flightCounted = false
 local moveContext = { onTaxi = false, newFlight = false }
 
+function ns.Today()
+    return math.floor(GetServerTime() / 86400)
+end
+
 function ns.GetMoveContext()
     local onTaxi = UnitOnTaxi("player") and true or false
     local newFlight = false
@@ -39,6 +43,7 @@ function ns.GetMoveContext()
         flightCounted = false
     end
     moveContext.onTaxi, moveContext.newFlight = onTaxi, newFlight
+    moveContext.day = ns.Today()
     return moveContext
 end
 

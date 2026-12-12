@@ -488,6 +488,7 @@ function Core.TrySwap(board, r1, c1, r2, c2)
             end
         end
         local doublePrism = a.color == PRISM and b.color == PRISM
+        local prismCombo, converted
         if doublePrism then
             for r = 1, SIZE do
                 for c = 1, SIZE do
@@ -498,16 +499,28 @@ function Core.TrySwap(board, r1, c1, r2, c2)
         else
             local pr, pc, other = r1, c1, b
             if b.color == PRISM then pr, pc, other = r2, c2, a end
+            prismCombo = other.special
+            if prismCombo then converted = {} end
             mark(pr, pc)
             noFire[(pr - 1) * SIZE + pc] = true
             for r = 1, SIZE do
                 for c = 1, SIZE do
-                    if cells[r][c].color == other.color then mark(r, c) end
+                    local gem = cells[r][c]
+                    if gem.color == other.color then
+                        if prismCombo and not gem.special then
+                            gem.special = prismCombo
+                            converted[#converted + 1] = {
+                                id = gem.id, r = r, c = c, color = gem.color, special = gem.special,
+                            }
+                        end
+                        mark(r, c)
+                    end
                 end
             end
         end
         step = clearStep(board, 1, marked, order, {}, {}, noFire)
         if doublePrism then step.doublePrism = true end
+        if prismCombo then step.prismCombo, step.converted = prismCombo, converted end
     elseif a.special and b.special then
         swapCells(cells, r1, c1, r2, c2)
         local marked, order, noFire = {}, {}, {}

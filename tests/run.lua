@@ -377,14 +377,33 @@ test("prism + color", function()
     eq(Core.TrySwap(b2, 5, 4, 5, 3).valid, true)
 end)
 
-test("prism + special of color X fires specials", function()
-    local b = build(ov({ [5] = "..P1....", [2] = "1......." }), { ["5,4"] = "lineH" })
-    local res = Core.TrySwap(b, 5, 3, 5, 4)
-    eq(res.valid, true)
-    local s = res.steps[1]
-    eq(#s.triggered, 1)
-    truthy(#s.cleared >= 8)
-    checkScores(res)
+test("prism converts matching gems to partner special and triggers chains", function()
+    for _, kind in ipairs({ "lineH", "lineV", "volatile" }) do
+        for _, reverse in ipairs({ false, true }) do
+            local b = build(ov({ [2] = "1.......", [4] = ".......1", [5] = "..P1....", [7] = "......1." }),
+                { ["5,4"] = kind, ["4,8"] = "lineV", ["2,2"] = "volatile" })
+            local ids = { b.cells[2][1].id, b.cells[7][7].id }
+            local existing, chained = b.cells[4][8].id, b.cells[2][2].id
+            local res
+            if reverse then res = Core.TrySwap(b, 5, 4, 5, 3)
+            else res = Core.TrySwap(b, 5, 3, 5, 4) end
+            eq(res.valid, true)
+            local s = res.steps[1]
+            eq(s.prismCombo, kind)
+            eq(#s.converted, 2)
+            eq(#s.created, 0)
+            for i, converted in ipairs(s.converted) do
+                eq(converted.id, ids[i]); eq(converted.color, 1); eq(converted.special, kind)
+                eq(converted.r, i == 1 and 2 or 7); eq(converted.c, i == 1 and 1 or 7)
+            end
+            local fired = {}
+            for _, gem in ipairs(s.triggered) do fired[gem.id] = gem.special end
+            eq(fired[ids[1]], kind); eq(fired[ids[2]], kind)
+            eq(fired[existing], "lineV")
+            if kind ~= "lineV" then eq(fired[chained], "volatile") end
+            checkScores(res)
+        end
+    end
 end)
 
 test("prism + prism clears board", function()
@@ -647,6 +666,32 @@ test("combo rewards are earned once per account", function()
         eq(report.xp, 4 + case[2])
         eq(report.achievements[1].id, case[1])
         eq(Prog.RecordMove(Prog.Upgrade(p), move).xp, 4)
+    end
+end)
+
+test("daily rewards survive reload, reset each day and pay once", function()
+    local p = Prog.NewProfile()
+    Prog.RecordMove(p, fakeMove(30))
+    local ctx = { day = 0 }
+    for i = 1, 39 do Prog.RecordMove(p, fakeMove(30), ctx) end
+    Prog.RecordNewBoard(p)
+    local task, count = Prog.Daily(Prog.Upgrade(p), 0)
+    eq(count, 117)
+    local reward = Prog.RecordMove(p, fakeMove(30), ctx)
+    eq(reward.daily, task); eq(reward.xp, 79)
+    eq(Prog.RecordMove(p, fakeMove(30), ctx).xp, 4)
+    for day = 1, 4 do
+        ctx.day = day
+        task, count = Prog.Daily(p, day)
+        eq(count, 0)
+        local move = fakeMove(100, 1, { { special = "lineV" } })
+        local rewards = 0
+        for i = 1, 41 do
+            if Prog.RecordMove(p, move, ctx).daily then rewards = rewards + 1 end
+        end
+        eq(rewards, 1)
+        task, count = Prog.Daily(p, day)
+        eq(count, task.goal)
     end
 end)
 

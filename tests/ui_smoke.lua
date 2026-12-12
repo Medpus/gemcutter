@@ -435,6 +435,20 @@ for _, pair in ipairs({
     check(ok, pair[3] .. " board drawn: " .. tostring(err))
 end
 
+for _, pair in ipairs({ { "lineV", "prism_line" }, { "volatile", "prism_volatile" } }) do
+    frame:Hide()
+    ns.board.cells[1][1].color, ns.board.cells[1][1].special = Core.PRISM, "prism"
+    ns.board.cells[1][2].color, ns.board.cells[1][2].special = 1, pair[1]
+    ns.board.cells[5][5].color, ns.board.cells[5][5].special = 1, nil
+    frame:Show()
+    mouse(M, board, "OnMouseDown", 1, 1)
+    mouse(M, board, "OnMouseUp", 1, 2)
+    check(settle(M, board), pair[2] .. " animation completed")
+    check(ns.db.profile.achievements[pair[2]], pair[2] .. " earned")
+    ok, err = boardMatchesState(board, ns)
+    check(ok, pair[2] .. " board drawn: " .. tostring(err))
+end
+
 -- Nytt brett midt i en animasjon
 r1, c1, r2, c2 = Core.FindHint(ns.board)
 mouse(M, board, "OnMouseDown", r1, c1)
@@ -506,6 +520,9 @@ Gemcutter_OnAddonCompartmentLeave()
 
 -- Lagring ved utlogging
 local savedProfile = ns.db.profile
+check(savedProfile.daily.day == 20000 and savedProfile.daily.count == 120, "daily completed")
+M.serverTime = 1728086400
+check(ns.GetMoveContext().day == 20001, "new day without reload")
 local levelBefore = savedProfile.level
 M.Fire("PLAYER_LOGOUT")
 check(type(GemcutterDB.board) == "table", "board saved at logout")

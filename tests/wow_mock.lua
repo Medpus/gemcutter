@@ -232,6 +232,7 @@ local fontNames = {
 function M.Install()
     local env = {
         CreateFrame = M.CreateFrame,
+        GetServerTime = function() return M.serverTime or 1728000000 end,
         GetCursorPosition = function() return M.cursorX, M.cursorY end,
         IsMouseButtonDown = function(button)
             assert(button == nil or button == "LeftButton" or button == "RightButton", "bad mouse button")

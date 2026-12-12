@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0
+
+- Swap a prism with a line or volatile gem to copy its effect onto every ordinary gem of
+  that colour. Watch them light up together before they fire.
+- Earn Light Show and Fireworks for trying both combinations.
+- Check Progress for a daily goal worth 75 XP. All characters share the same goal.
+
 ## v1.1.0
 
 - Swap two adjacent special gems without making a match. Aim by dragging onto the square

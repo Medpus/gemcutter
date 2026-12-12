@@ -502,6 +502,7 @@ local toastQueue = {}
 local function ShowNextToast()
     local def = table.remove(toastQueue, 1)
     if not def then return end
+    toast.label:SetText(def.label or "Achievement earned")
     toast.text:SetText(def.xp > 0 and ("%s  |cffffffff+%s XP|r"):format(def.name, Fmt(def.xp)) or def.name)
     toast:Show()
     toast.anim:Stop()
@@ -528,7 +529,6 @@ local function CreateToast()
     t:SetBackdropBorderColor(1, 0.82, 0, 0.8)
     t.label = t:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     t.label:SetPoint("TOP", 0, -6)
-    t.label:SetText("Achievement earned")
     t.text = t:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     t.text:SetPoint("TOP", t.label, "BOTTOM", 0, -2)
     t.anim = t:CreateAnimationGroup()
@@ -767,6 +767,9 @@ function UI.ShowReport(report)
         PlaySFX("levelup")
         ns.Print(("You reached level %d (%s)."):format(level, Progression.Rank(level)))
     end
+    if report.daily then
+        QueueToast({ label = "Daily complete", name = report.daily.name, xp = report.daily.xp })
+    end
     if report.achievements then
         for i = 1, #report.achievements do QueueToast(report.achievements[i]) end
     end
@@ -891,6 +894,13 @@ end
 
 local function AddClearStep(step, flashBoard)
     local pace = Pace(step.chain)
+    if step.converted and #step.converted > 0 then
+        AddPhase(0.28, function()
+            for _, gem in ipairs(step.converted) do
+                StyleGem(gemFrames[gem.id], gem)
+            end
+        end)
+    end
     local dying, born = {}, {}
     AddPhase(0.22 * pace, function()
         local sumR, sumC = 0, 0
@@ -1309,8 +1319,10 @@ local function CreateProgressPanel()
     p:SetPoint("TOPLEFT", PAD, -BOARD_TOP)
     p:Hide()
 
-    p.next = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    p.next:SetPoint("TOPLEFT", 4, -4)
+    p.daily = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    p.daily:SetPoint("TOPLEFT", 4, -4)
+    p.count = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.count:SetPoint("TOPRIGHT", -10, -4)
 
     p.stats = {}
     local colW = BOARD_PX / 2
@@ -1366,7 +1378,10 @@ end
 
 local function RefreshProgressPanel()
     local profile = ns.db.profile
-    progressPanel.next:SetText(NextRankText(profile.level))
+    local task, count = Progression.Daily(profile, ns.Today())
+    progressPanel.daily:SetText("Daily   |cffffffff" .. task.name .. "|r")
+    progressPanel.count:SetText(count == task.goal and "|cff66dd88Complete|r"
+        or ("%s / %s"):format(Fmt(count), Fmt(task.goal)))
     for i, row in ipairs(STAT_ROWS) do
         local v = row[2] == "totalXP" and profile.totalXP or profile.stats[row[2]]
         progressPanel.stats[i]:SetText(Fmt(v or 0))
@@ -1505,6 +1520,10 @@ function UI.Create()
     xpBar:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         UI.AddProgressTooltipLines(GameTooltip)
+        local task, count = Progression.Daily(ns.db.profile, ns.Today())
+        if count < task.goal then
+            GameTooltip:AddLine(("%s   %s / %s   +%d XP"):format(task.name, Fmt(count), Fmt(task.goal), task.xp))
+        end
         GameTooltip:AddLine(NextRankText(ns.db.profile.level), 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)

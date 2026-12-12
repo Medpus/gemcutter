@@ -115,6 +115,13 @@ Progression.ACHIEVEMENTS = {
     def("cross", "Crossfire", "Swap two line gems to clear a row and a column.", 75, combo("cross")),
     def("blast", "Blast Zone", "Swap a line gem with a volatile gem to clear three rows and three columns.", 125, combo("blast")),
     def("nova", "Supernova", "Swap two volatile gems to clear a 5x5 square.", 200, combo("nova")),
+    def("prism_line", "Light Show", "Swap a prism with a line gem.", 150, function(_, result)
+        local kind = result and result.steps[1] and result.steps[1].prismCombo
+        return kind == "lineH" or kind == "lineV"
+    end),
+    def("prism_volatile", "Fireworks", "Swap a prism with a volatile gem.", 200, function(_, result)
+        return result and result.steps[1] and result.steps[1].prismCombo == "volatile"
+    end),
     def("double_prism", "Blinding Light", "Swap two prisms.", 300, stat("doublePrisms", 1)),
     def("move_500", "Big Move", "Score 500 points in one move.", 100, stat("bestMove", 500)),
     def("move_2000", "Shatterstorm", "Score 2,000 points in one move.", 400, stat("bestMove", 2000)),
@@ -149,10 +156,33 @@ local function newReport()
     return { xp = 0, levelUps = {}, achievements = {} }
 end
 
+local dailies = {
+    { name = "Clear gems", stat = "gems", goal = 120, xp = 75 },
+    { name = "Make special gems", stat = "specialsMade", goal = 5, xp = 75 },
+    { name = "Score points", stat = "score", goal = 2000, xp = 75 },
+    { name = "Make line gems", stat = "linesMade", goal = 3, xp = 75 },
+}
+
+function Progression.Daily(profile, day)
+    local task = dailies[day % #dailies + 1]
+    local saved = profile.daily
+    local count = 0
+    if type(saved) == "table" and saved.day == day then
+        count = math.min(task.goal, math.max(0, floor(num(saved.count, 0))))
+    end
+    return task, count
+end
+
 function Progression.RecordMove(profile, result, ctx)
     local report = newReport()
     if type(result) ~= "table" or not result.valid then return report end
     local s = profile.stats
+
+    local task, count, before
+    if ctx and ctx.day then
+        task, count = Progression.Daily(profile, ctx.day)
+        before = s[task.stat]
+    end
 
     s.moves = s.moves + 1
     if result.score > s.bestMove then s.bestMove = result.score end
@@ -176,6 +206,15 @@ function Progression.RecordMove(profile, result, ctx)
     if ctx and ctx.newFlight then s.flights = s.flights + 1 end
 
     local xp = Progression.XPForMove(result)
+    if task and count < task.goal then
+        local gain = task.stat == "score" and result.score or s[task.stat] - before
+        count = math.min(task.goal, count + gain)
+        profile.daily = { day = ctx.day, count = count }
+        if count == task.goal then
+            xp = xp + task.xp
+            report.daily = task
+        end
+    end
     report.xp = xp
     addXP(profile, xp, report.levelUps)
     awardAchievements(profile, result, report)
